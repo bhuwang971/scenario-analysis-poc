@@ -1,118 +1,297 @@
+# Scenario Analysis POC (Copilot + Modal Dialog)
 
-# Adaptive Card Dialog
+This project is a Microsoft 365 Copilot declarative agent POC using:
 
-## Summary
+- Azure Container App backend
+- API plugin (OpenAPI)
+- Adaptive Card `Action.OpenUrlDialog` modal
+- Scenario grid input (multi-row), Run, Raw JSON, Output JSON
 
-This sample demonstrates how to open dialog boxes from Adaptive Cards in a Microsoft 365 Copilot declarative agent. Users can browse programming tutorials for Node.js, JavaScript, and Git, watch official Microsoft video tutorials embedded in dialog boxes, and take interactive quizzes with instant feedback—all within the Copilot interface.
+## What This POC Does
 
-The sample showcases Action.OpenUrlDialog from Adaptive Cards v1.5, Azure Functions backend, and API Plugin integration.
+1. User asks for `Scenario analysis`
+2. Copilot returns a card with **Open Scenario Analysis**
+3. Button opens modal dialog page
+4. User enters rows and clicks **Run**
+5. Modal shows:
+   - Raw JSON
+   - Output JSON (adds `totalStringLength` per row)
+6. Results are stored in memory and can be shown in chat via `Show scenario results`
 
-<img src="assets/AdaptiveCardsDialogBox.gif" alt="Adaptive Card Dialog" width="100%" />
+## Important Notes
 
-
-## Version history
-
-Version|Date|Author|Comments
--------|----|----|--------
-1.0|January 6, 2026|Microsoft|Initial release
-
-## Prerequisites
-
-* [Microsoft 365 account with Copilot access](https://www.microsoft.com/microsoft-365/enterprise/copilot-for-microsoft-365)
-* [Node.js](https://nodejs.org) version 18.x, 20.x, or 22.x
-* [Visual Studio Code](https://code.visualstudio.com/)
-* [Microsoft 365 Agents Toolkit for VS Code](https://marketplace.visualstudio.com/items?itemName=TeamsDevApp.ms-teams-vscode-extension)
-* [Dev tunnels CLI](https://learn.microsoft.com/azure/developer/dev-tunnels/get-started) for local development
-
-## Minimal Path to Awesome
-
-* Clone this repository (or download this solution as a .ZIP file then unzip it)
-    ```bash
-    git clone https://github.com/pnp/copilot-pro-dev-samples.git
-    cd copilot-pro-dev-samples/samples/da-adaptive-card-dialog
-    ```
-* Open the project in Visual Studio Code
-* Select the **Microsoft 365 Agents Toolkit** icon on the left in the VS Code toolbar
-* In the **Account** section, sign in with your Microsoft 365 account if you haven't already
-* Create Teams app by selecting **Provision** in the **Lifecycle** section
-* Select **Preview in Copilot (Edge)** or **Preview in Copilot (Chrome)** from the launch configuration dropdown, or use **Debug in Microsoft 365 Agents Playground** for local testing
-* Once the agent is loaded, you can ask questions like:
-    - "Show me programming tutorials"
-    - "I want to learn JavaScript"
-    - "Git tutorials for beginners"
-* The agent will respond with programming tutorials and you can interact with action buttons:
-    - **Watch Video** - Opens YouTube embed in a large dialog
-    - **Interactive Quiz** - Opens custom HTML quiz with instant feedback
-
-## Features
-
-This sample illustrates the following concepts for Microsoft 365 Copilot declarative agents:
-
-* **Action.OpenUrlDialog** - Opens URLs in modal dialogs within Microsoft 365 Copilot without leaving the chat interface
-
-### What is Action.OpenUrlDialog?
-
-`Action.OpenUrlDialog` is a new Adaptive Card action (v1.5+) that opens a URL in a modal dialog within Microsoft 365 Copilot, providing an integrated experience without leaving the chat interface.
-
-**Key Characteristics:**
-- Opens URLs in modal dialogs within Copilot
-- Supports custom dialog sizes (width/height in px or predefined: small, medium, large)
-- Requires URLs to be whitelisted in `validDomains` in manifest.json
-- Works with YouTube embeds, custom HTML pages, and other web content
-
-### Interaction Flow
-
-**Step 1: Ask for tutorials**
-```
-User: "Show me programming tutorials"
-```
-
-**Step 2: Browse learning resources**
-The agent returns adaptive cards showing:
-- Topic name (Node.js, JavaScript, Git)
-- Difficulty level and duration
-- Description
-- Two action buttons
-
-**Step 3: Watch Video**
-Click "Watch Video" button:
-- Opens YouTube embed in a large dialog
-- Shows official Microsoft tutorial videos
-- Supports fullscreen playback
-
-**Step 4: Take Interactive Quiz**
-Click "Interactive Quiz" button:
-- Opens custom HTML quiz in dialog (700px height)
-- 3 questions with multiple choice options
-- Instant feedback with explanations
-- Progress bar showing completion
-- Final score and key takeaways
-- Option to retake quiz
-
-
-## Help
-
-We do not support samples, but this community is always willing to help, and we want to improve these samples. We use GitHub to track issues, which makes it easy for community members to volunteer their time and help resolve issues.
-
-You can try looking at [issues related to this sample](https://github.com/pnp/copilot-pro-dev-samples/issues?q=label%3A%22sample%3A%20da-adaptive-card-dialog%22) to see if anybody else is having the same issues.
-
-If you encounter any issues using this sample, [create a new issue](https://github.com/pnp/copilot-pro-dev-samples/issues/new).
-
-Finally, if you have an idea for improvement, [make a suggestion](https://github.com/pnp/copilot-pro-dev-samples/issues/new).
-
-
-## Disclaimer
-
-**THIS CODE IS PROVIDED *AS IS* WITHOUT WARRANTY OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING ANY IMPLIED WARRANTIES OF FITNESS FOR A PARTICULAR PURPOSE, MERCHANTABILITY, OR NON-INFRINGEMENT.**
-
-
-## Further reading
-
-- [Action.OpenUrlDialog Documentation](https://learn.microsoft.com/en-us/microsoft-365-copilot/extensibility/adaptive-card-dialog-box)
-- [Build declarative agents for Microsoft 365 Copilot](https://learn.microsoft.com/microsoft-365-copilot/extensibility/overview-declarative-agent)
-- [Adaptive Cards Schema Explorer](https://adaptivecards.io/explorer/)
-- [API Plugins for Microsoft 365 Copilot](https://learn.microsoft.com/microsoft-365-copilot/extensibility/overview-api-plugins)
-
-<img src="https://m365-visitor-stats.azurewebsites.net/copilot-pro-dev-samples/samples/da-adaptive-card-dialog" />
+- `Action.OpenUrlDialog` modal size set to `large` x `large` in `appPackage/adaptiveCards/scenarioStartCard.json`.
+- `large` is host-controlled; there is no fixed guaranteed pixel dimension across clients.
+- You can try px values, but host may clamp to viewport limits.
 
 ---
+
+## 1) Prerequisites
+
+Install these on Windows:
+
+1. Git
+   - https://git-scm.com/download/win
+2. Node.js (20+)
+   - https://nodejs.org/
+3. Visual Studio Code
+   - https://code.visualstudio.com/
+4. Docker Desktop
+   - https://www.docker.com/products/docker-desktop/
+5. Azure CLI
+   - https://learn.microsoft.com/cli/azure/install-azure-cli-windows
+6. Azure Functions Core Tools v4 (for local Functions host)
+   - https://learn.microsoft.com/azure/azure-functions/functions-run-local
+7. Microsoft 365 Agents Toolkit extension (VS Code)
+   - https://marketplace.visualstudio.com/items?itemName=TeamsDevApp.ms-teams-vscode-extension
+
+### Verify Installation
+
+Run:
+
+```powershell
+git --version
+node -v
+npm -v
+docker --version
+docker info
+az --version
+func --version
+```
+
+---
+
+## 2) Clone and Install
+
+```powershell
+git clone <your-repo-url>
+cd copilot-pro-dev-samples\samples\da-adaptive-card-dialog
+npm install
+```
+
+---
+
+## 3) Local Run (No Azure Needed)
+
+Start local backend:
+
+```powershell
+npm run dev
+```
+
+Open local launcher page (chat-style button + popup simulation):
+
+- `http://localhost:7071/api/scenario/localTest`
+
+Also useful:
+
+- `http://localhost:7071/api/scenario/start`
+- `http://localhost:7071/api/scenarioBuilder?runId=test`
+- `http://localhost:7071/api/scenario/results`
+
+If port 7071 is busy:
+
+```powershell
+netstat -ano | findstr :7071
+taskkill /PID <PID> /F
+```
+
+---
+
+## 4) Azure Deployment (Container App)
+
+Use these values (example from this setup):
+
+- Subscription: `1367aba5-16bd-4981-a06b-6c748108f95b`
+- Resource Group: `rg-swire`
+- ACR: `pptagentregistryinternal`
+- Container App Environment: `pptagent-aca-env`
+- Container App Name: `da-adaptive-card-dialog-api`
+
+### 4.1 Login and subscription
+
+```powershell
+az login
+az account set --subscription 1367aba5-16bd-4981-a06b-6c748108f95b
+az account show --query "{name:name,id:id}" -o table
+```
+
+### 4.2 Build and push image
+
+```powershell
+az acr login --name pptagentregistryinternal
+docker build -t pptagentregistryinternal.azurecr.io/da-adaptive-card-dialog:v1 .
+docker push pptagentregistryinternal.azurecr.io/da-adaptive-card-dialog:v1
+```
+
+### 4.3 Create or update Container App
+
+If creating first time:
+
+```powershell
+$acrUser = az acr credential show -n pptagentregistryinternal --query username -o tsv
+$acrPass = az acr credential show -n pptagentregistryinternal --query passwords[0].value -o tsv
+
+az containerapp create `
+  --name da-adaptive-card-dialog-api `
+  --resource-group rg-swire `
+  --environment pptagent-aca-env `
+  --image pptagentregistryinternal.azurecr.io/da-adaptive-card-dialog:v1 `
+  --ingress external `
+  --target-port 80 `
+  --registry-server pptagentregistryinternal.azurecr.io `
+  --registry-username $acrUser `
+  --registry-password $acrPass
+```
+
+If app already exists:
+
+```powershell
+az containerapp update `
+  --name da-adaptive-card-dialog-api `
+  --resource-group rg-swire `
+  --image pptagentregistryinternal.azurecr.io/da-adaptive-card-dialog:v1
+```
+
+Get public FQDN:
+
+```powershell
+az containerapp show `
+  --name da-adaptive-card-dialog-api `
+  --resource-group rg-swire `
+  --query properties.configuration.ingress.fqdn -o tsv
+```
+
+---
+
+## 5) Configure Environment File
+
+Edit `env/.env.dev`:
+
+```env
+OPENAPI_SERVER_URL=https://<your-container-app-fqdn>
+BOT_DOMAIN=<your-container-app-fqdn>
+```
+
+Rules:
+
+- `OPENAPI_SERVER_URL` must include `https://`
+- `BOT_DOMAIN` must be domain only (no protocol)
+
+Do not commit `env/.env.*.user` (already ignored by `.gitignore`).
+
+---
+
+## 6) Provision and Publish (Agents Toolkit)
+
+In VS Code -> Microsoft 365 Agents Toolkit:
+
+1. `Provision`
+2. `Publish to Organization`
+
+Zip output path:
+
+- `appPackage/build/appPackage.dev.zip`
+
+If you need manual upload:
+
+- Teams Admin Center -> Teams apps -> Manage apps -> Upload -> use `appPackage/build/appPackage.dev.zip`
+
+---
+
+## 7) Copilot/Teams Access Requirements
+
+Even when publish succeeds, runtime may still fail unless tenant settings allow it.
+
+Required:
+
+1. User has Copilot access/license
+2. Tenant allows custom/declarative agents
+3. Published app is allowed by app permission/setup policy
+
+If blocked, ask tenant admin to enable agent policies for your user/group.
+
+---
+
+## 8) GitHub Push Steps
+
+### 8.1 Create branch
+
+```powershell
+git checkout -b feature/scenario-analysis-poc
+```
+
+### 8.2 Review pending changes
+
+```powershell
+git status
+```
+
+### 8.3 Stage all changes
+
+```powershell
+git add .
+```
+
+### 8.4 Commit
+
+```powershell
+git commit -m "Scenario analysis POC: modal dialog, scenario endpoints, container app deployment flow"
+```
+
+### 8.5 Push branch
+
+```powershell
+git push -u origin feature/scenario-analysis-poc
+```
+
+### 8.6 Create PR
+
+Open your Git hosting UI and create PR from:
+
+- `feature/scenario-analysis-poc` -> target branch (for example `main`)
+
+---
+
+## 9) Teammate Onboarding (Run Exactly Like You)
+
+Your teammate should:
+
+1. Clone repo and checkout your branch
+2. Install prerequisites from section 1
+3. Run local:
+   - `npm install`
+   - `npm run dev`
+   - open `http://localhost:7071/api/scenario/localTest`
+4. For Azure deployment with their own credentials:
+   - `az login`
+   - set their subscription
+   - build/push image to their ACR
+   - update/create their Container App
+   - set `OPENAPI_SERVER_URL` and `BOT_DOMAIN` in `env/.env.dev`
+   - run `Provision` + `Publish to Organization`
+
+---
+
+## 10) Troubleshooting
+
+### `az` not found
+
+Install Azure CLI and restart terminal.
+
+### `Port 7071 is unavailable`
+
+Kill process on port 7071 or run host on another port.
+
+### Provision fails on tenant policy
+
+Publish may succeed but Copilot runtime needs tenant policy/license enablement.
+
+### Modal does not open in Copilot
+
+Check:
+
+1. `BOT_DOMAIN` is correct
+2. Re-run Provision/Publish so manifest/app package gets updated
+3. Tenant allows declarative agents for your account
+

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scenario Local Test</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: #f3f4f6;
+      color: #1f2937;
+      padding: 20px;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 16px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+    }
+    .hint {
+      font-size: 13px;
+      color: #4b5563;
+      margin-bottom: 12px;
+    }
+    button {
+      border: 1px solid #2563eb;
+      background: #2563eb;
+      color: #fff;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .secondary {
+      border-color: #9ca3af;
+      background: #fff;
+      color: #111827;
+      margin-left: 8px;
+    }
+    .status {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #374151;
+    }
+    .chat {
+      margin-top: 16px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fafafa;
+    }
+    .chat-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 12px;
+      font-family: Consolas, "Courier New", monospace;
+      max-height: 360px;
+      overflow: auto;
+    }
+    dialog {
+      width: min(1100px, 96vw);
+      height: min(860px, 96vh);
+      border: 0;
+      padding: 0;
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.45);
+    }
+    iframe {
+      width: 100%;
+      height: calc(100% - 52px);
+      border: 0;
+    }
+    .dialog-toolbar {
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+      background: #fff;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Scenario Analysis - Local Popup Test</h1>
+    <div class="hint">Click the button to simulate chat card action and open modal popup locally.</div>
+    <button id="openBtn" type="button">Scenario analysis</button>
+    <button id="refreshBtn" class="secondary" type="button">Show scenario results</button>
+    <div class="status" id="status"></div>
+    <div class="chat">
+      <div class="chat-title">Chat Output Preview</div>
+      <pre id="chatOutput">{}</pre>
+    </div>
+  </div>
+
+  <dialog id="scenarioDialog">
+    <div class="dialog-toolbar">
+      <button id="closeBtn" class="secondary" type="button">Close popup</button>
+    </div>
+    <iframe id="scenarioFrame" title="Scenario Analysis"></iframe>
+  </dialog>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    const chatOutputEl = document.getElementById("chatOutput");
+    const openBtn = document.getElementById("openBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const closeBtn = document.getElementById("closeBtn");
+    const scenarioDialog = document.getElementById("scenarioDialog");
+    const scenarioFrame = document.getElementById("scenarioFrame");
+
+    async function loadResultsToChat() {
+      try {
+        const res = await fetch("/api/scenario/results");
+        const data = await res.json();
+        chatOutputEl.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        chatOutputEl.textContent = `Failed to load results: ${err.message}`;
+      }
+    }
+
+    async function openScenarioPopup() {
+      statusEl.textContent = "Creating run...";
+      try {
+        const res = await fetch("/api/scenario/start");
+        const payload = await res.json();
+        if (!res.ok) {
+          throw new Error(payload.error || "Failed to start scenario");
+        }
+
+        scenarioFrame.src = payload.dialogUrl;
+        scenarioDialog.showModal();
+        statusEl.textContent = `Popup opened for runId: ${payload.runId}`;
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+      }
+    }
+
+    openBtn.addEventListener("click", openScenarioPopup);
+    refreshBtn.addEventListener("click", loadResultsToChat);
+    closeBtn.addEventListener("click", async () => {
+      scenarioDialog.close();
+      statusEl.textContent = "Popup closed. Loading latest results into chat preview...";
+      await loadResultsToChat();
+    });
+
+    loadResultsToChat();
+  </script>
+</body>
+</html>

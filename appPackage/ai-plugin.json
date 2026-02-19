@@ -1,23 +1,27 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.2/schema.json",
   "schema_version": "v2.2",
-  "name_for_human": "Adaptive Card Dialog",
-  "namespace": "da_adaptive_card_dialog",
-  "description_for_human": "Programming tutorials with video lessons and interactive quizzes",
-  "description_for_model": "Plugin for discovering programming learning resources. Each topic includes video tutorials and interactive quizzes with instant feedback.",
+  "name_for_human": "Scenario Analysis",
+  "namespace": "scenarioanalysis",
+  "description_for_human": "Scenario analysis with modal input",
+  "description_for_model": "Plugin for scenario analysis with modal dialog input and chat result retrieval. Use startScenarioAnalysis to open the modal and getScenarioResults to show computed output in chat.",
   "functions": [
     {
-      "name": "listLearningResources",
-      "description": "Returns a list of programming learning topics with video URLs and quiz information",
+      "name": "startScenarioAnalysis",
+      "description": "Creates a scenario analysis run and returns a modal dialog URL with an Open Scenario Analysis button",
       "capabilities": {
         "response_semantics": {
-          "data_path": "$.results",
+          "data_path": "$",
           "static_template": {
-            "file": "adaptiveCards/listLearningResources.json"
+            "file": "adaptiveCards/scenarioStartCard.json"
           }
         }
       }
-    }    
+    },
+    {
+      "name": "getScenarioResults",
+      "description": "Returns the latest scenario analysis results for chat output including totalRows, displayedRows, raw and output JSON"
+    }
   ],
   "runtimes": [
     {
@@ -26,15 +30,18 @@
         "type": "None"
       },
       "spec": {
-        "url": "apiSpecificationFile/learningResources.yml"
+        "url": "apiSpecificationFile/scenarioAnalysis.yml"
       },
-      "run_for_functions": ["listLearningResources"]
+      "run_for_functions": ["startScenarioAnalysis", "getScenarioResults"]
     }
   ],
   "capabilities": {
     "conversation_starters": [
       {
-        "text": "Show me programming tutorials"
+        "text": "Scenario analysis"
+      },
+      {
+        "text": "Show scenario results"
       }
     ]
   }

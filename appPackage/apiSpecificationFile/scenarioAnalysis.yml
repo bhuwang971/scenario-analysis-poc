@@ -1,0 +1,53 @@
+openapi: 3.0.0
+info:
+  title: Scenario Analysis Service
+  description: A service to start scenario analysis modal runs and retrieve computed results
+  version: 1.0.0
+servers:
+  - url: ${{OPENAPI_SERVER_URL}}/api
+    description: Scenario analysis API server
+paths:
+  /scenario/start:
+    get:
+      operationId: startScenarioAnalysis
+      summary: Start scenario analysis
+      description: Creates a scenario analysis run and returns a dialog URL for modal input.
+      responses:
+        '200':
+          description: Scenario analysis dialog details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  runId:
+                    type: string
+                  dialogUrl:
+                    type: string
+                  title:
+                    type: string
+                  buttonTitle:
+                    type: string
+                  followUpPrompt:
+                    type: string
+  /scenario/results:
+    get:
+      operationId: getScenarioResults
+      summary: Get latest scenario results
+      description: Returns latest stored scenario raw and output data capped to first 15 rows for display.
+      responses:
+        '200':
+          description: Latest scenario results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalRows:
+                    type: integer
+                  displayedRows:
+                    type: integer
+                  raw:
+                    type: object
+                  output:
+                    type: object
