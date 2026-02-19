@@ -1,53 +1,32 @@
-# Scenario Analysis POC (Copilot + Modal Dialog)
+# Scenario Analysis POC
 
-This project is a Microsoft 365 Copilot declarative agent POC using:
+This project is a Microsoft 365 Copilot declarative agent POC with a modal Scenario Analysis UI.
 
-- Azure Container App backend
-- API plugin (OpenAPI)
-- Adaptive Card `Action.OpenUrlDialog` modal
-- Scenario grid input (multi-row), Run, Raw JSON, Output JSON
-
-## What This POC Does
+Core flow:
 
 1. User asks for `Scenario analysis`
-2. Copilot returns a card with **Open Scenario Analysis**
-3. Button opens modal dialog page
-4. User enters rows and clicks **Run**
-5. Modal shows:
-   - Raw JSON
-   - Output JSON (adds `totalStringLength` per row)
-6. Results are stored in memory and can be shown in chat via `Show scenario results`
-
-## Important Notes
-
-- `Action.OpenUrlDialog` modal size set to `large` x `large` in `appPackage/adaptiveCards/scenarioStartCard.json`.
-- `large` is host-controlled; there is no fixed guaranteed pixel dimension across clients.
-- You can try px values, but host may clamp to viewport limits.
+2. Copilot returns a button card
+3. Button opens modal via `Action.OpenUrlDialog`
+4. User enters rows and clicks `Run`
+5. Raw and Output JSON are shown in modal
+6. `Show scenario results` returns stored result JSON in chat
 
 ---
 
-## 1) Prerequisites
+## 1) Prerequisites (Windows)
 
-Install these on Windows:
+Install:
 
-1. Git
-   - https://git-scm.com/download/win
-2. Node.js (20+)
-   - https://nodejs.org/
-3. Visual Studio Code
-   - https://code.visualstudio.com/
-4. Docker Desktop
-   - https://www.docker.com/products/docker-desktop/
-5. Azure CLI
-   - https://learn.microsoft.com/cli/azure/install-azure-cli-windows
-6. Azure Functions Core Tools v4 (for local Functions host)
-   - https://learn.microsoft.com/azure/azure-functions/functions-run-local
-7. Microsoft 365 Agents Toolkit extension (VS Code)
-   - https://marketplace.visualstudio.com/items?itemName=TeamsDevApp.ms-teams-vscode-extension
+1. Git: https://git-scm.com/download/win
+2. Node.js 20+: https://nodejs.org/
+3. VS Code: https://code.visualstudio.com/
+4. Docker Desktop: https://www.docker.com/products/docker-desktop/
+5. Azure CLI: https://learn.microsoft.com/cli/azure/install-azure-cli-windows
+6. Azure Functions Core Tools v4: https://learn.microsoft.com/azure/azure-functions/functions-run-local
+7. VS Code extension: Microsoft 365 Agents Toolkit  
+   https://marketplace.visualstudio.com/items?itemName=TeamsDevApp.ms-teams-vscode-extension
 
-### Verify Installation
-
-Run:
+Verify:
 
 ```powershell
 git --version
@@ -61,31 +40,16 @@ func --version
 
 ---
 
-## 2) Clone and Install
+## 2) Local Run (No Azure Needed)
 
 ```powershell
-git clone <your-repo-url>
-cd copilot-pro-dev-samples\samples\da-adaptive-card-dialog
 npm install
-```
-
----
-
-## 3) Local Run (No Azure Needed)
-
-Start local backend:
-
-```powershell
 npm run dev
 ```
 
-Open local launcher page (chat-style button + popup simulation):
+Open:
 
-- `http://localhost:7071/api/scenario/localTest`
-
-Also useful:
-
-- `http://localhost:7071/api/scenario/start`
+- `http://localhost:7071/api/scenario/localTest` (button + popup local simulation)
 - `http://localhost:7071/api/scenarioBuilder?runId=test`
 - `http://localhost:7071/api/scenario/results`
 
@@ -98,17 +62,54 @@ taskkill /PID <PID> /F
 
 ---
 
-## 4) Azure Deployment (Container App)
+## 3) Exact Shared Setup Values (Current Working Setup)
 
-Use these values (example from this setup):
+These are the values currently used in this POC:
 
 - Subscription: `1367aba5-16bd-4981-a06b-6c748108f95b`
 - Resource Group: `rg-swire`
+- Resource Suffix: `garima01`
 - ACR: `pptagentregistryinternal`
 - Container App Environment: `pptagent-aca-env`
 - Container App Name: `da-adaptive-card-dialog-api`
+- Container App FQDN: `da-adaptive-card-dialog-api.salmonbush-d5bb9b4c.eastus.azurecontainerapps.io`
+- OPENAPI URL: `https://da-adaptive-card-dialog-api.salmonbush-d5bb9b4c.eastus.azurecontainerapps.io`
+- BOT Domain: `da-adaptive-card-dialog-api.salmonbush-d5bb9b4c.eastus.azurecontainerapps.io`
 
-### 4.1 Login and subscription
+---
+
+## 4) Dummy Env File for Teammates
+
+Template file provided:
+
+- `env/.env.dev.example`
+
+Teammate should copy it to:
+
+- `env/.env.dev`
+
+PowerShell:
+
+```powershell
+Copy-Item env\.env.dev.example env\.env.dev
+```
+
+Then edit values in `env/.env.dev` with either:
+
+1. The exact shared values above (if using same credentials/tenant/resources), or
+2. Their own subscription/resource values.
+
+Important:
+
+- `OPENAPI_SERVER_URL` must include `https://`
+- `BOT_DOMAIN` must be domain only (no protocol)
+- `env/.env.dev.user` is machine/user specific; do not share it
+
+---
+
+## 5) Azure Deployment (Container App)
+
+Login and set subscription:
 
 ```powershell
 az login
@@ -116,7 +117,7 @@ az account set --subscription 1367aba5-16bd-4981-a06b-6c748108f95b
 az account show --query "{name:name,id:id}" -o table
 ```
 
-### 4.2 Build and push image
+Build and push:
 
 ```powershell
 az acr login --name pptagentregistryinternal
@@ -124,9 +125,7 @@ docker build -t pptagentregistryinternal.azurecr.io/da-adaptive-card-dialog:v1 .
 docker push pptagentregistryinternal.azurecr.io/da-adaptive-card-dialog:v1
 ```
 
-### 4.3 Create or update Container App
-
-If creating first time:
+Create (first time) or update Container App:
 
 ```powershell
 $acrUser = az acr credential show -n pptagentregistryinternal --query username -o tsv
@@ -153,7 +152,7 @@ az containerapp update `
   --image pptagentregistryinternal.azurecr.io/da-adaptive-card-dialog:v1
 ```
 
-Get public FQDN:
+Get FQDN:
 
 ```powershell
 az containerapp show `
@@ -164,134 +163,102 @@ az containerapp show `
 
 ---
 
-## 5) Configure Environment File
-
-Edit `env/.env.dev`:
-
-```env
-OPENAPI_SERVER_URL=https://<your-container-app-fqdn>
-BOT_DOMAIN=<your-container-app-fqdn>
-```
-
-Rules:
-
-- `OPENAPI_SERVER_URL` must include `https://`
-- `BOT_DOMAIN` must be domain only (no protocol)
-
-Do not commit `env/.env.*.user` (already ignored by `.gitignore`).
-
----
-
-## 6) Provision and Publish (Agents Toolkit)
+## 6) Provision and Publish in Agents Toolkit
 
 In VS Code -> Microsoft 365 Agents Toolkit:
 
 1. `Provision`
 2. `Publish to Organization`
 
-Zip output path:
+Zip package path:
 
 - `appPackage/build/appPackage.dev.zip`
 
-If you need manual upload:
+Manual upload (if needed):
 
-- Teams Admin Center -> Teams apps -> Manage apps -> Upload -> use `appPackage/build/appPackage.dev.zip`
+- Teams Admin Center -> Teams apps -> Manage apps -> Upload -> `appPackage/build/appPackage.dev.zip`
 
 ---
 
-## 7) Copilot/Teams Access Requirements
+## 7) Push This Project to Your GitHub Repo
 
-Even when publish succeeds, runtime may still fail unless tenant settings allow it.
+Target repo:
+
+- `https://github.com/bhuwang971/scenario-analysis-poc`
+
+### If this code is still inside the PnP monorepo
+
+From monorepo root (`C:\Users\bhuwa\copilot-pro-dev-samples`), push only this folder using subtree:
+
+```powershell
+git subtree split --prefix samples/da-adaptive-card-dialog -b scenario-analysis-export
+git push https://github.com/bhuwang971/scenario-analysis-poc.git scenario-analysis-export:main
+```
+
+### If this folder is already a standalone repo
+
+```powershell
+git checkout -b feature/scenario-analysis-poc
+git add .
+git commit -m "Scenario analysis POC updates"
+git remote remove origin
+git remote add origin https://github.com/bhuwang971/scenario-analysis-poc.git
+git push -u origin feature/scenario-analysis-poc
+```
+
+---
+
+## 8) Teammate Setup Steps (Exact Same Experience)
+
+Share these instructions with teammate:
+
+1. Clone repo:
+   - `git clone https://github.com/bhuwang971/scenario-analysis-poc.git`
+2. Open project in VS Code.
+3. Install prerequisites (Section 1).
+4. Copy env template:
+   - `Copy-Item env\.env.dev.example env\.env.dev`
+5. Edit `env/.env.dev` with shared values you provide.
+6. Run local:
+   - `npm install`
+   - `npm run dev`
+   - Open `http://localhost:7071/api/scenario/localTest`
+7. If deploying to Azure:
+   - `az login`
+   - set subscription
+   - build/push image
+   - create/update container app
+8. Run Agents Toolkit:
+   - `Provision`
+   - `Publish to Organization`
+
+---
+
+## 9) Copilot Access Requirements
+
+App publish can succeed and still not run in Copilot unless tenant allows it.
 
 Required:
 
 1. User has Copilot access/license
 2. Tenant allows custom/declarative agents
-3. Published app is allowed by app permission/setup policy
-
-If blocked, ask tenant admin to enable agent policies for your user/group.
-
----
-
-## 8) GitHub Push Steps
-
-### 8.1 Create branch
-
-```powershell
-git checkout -b feature/scenario-analysis-poc
-```
-
-### 8.2 Review pending changes
-
-```powershell
-git status
-```
-
-### 8.3 Stage all changes
-
-```powershell
-git add .
-```
-
-### 8.4 Commit
-
-```powershell
-git commit -m "Scenario analysis POC: modal dialog, scenario endpoints, container app deployment flow"
-```
-
-### 8.5 Push branch
-
-```powershell
-git push -u origin feature/scenario-analysis-poc
-```
-
-### 8.6 Create PR
-
-Open your Git hosting UI and create PR from:
-
-- `feature/scenario-analysis-poc` -> target branch (for example `main`)
-
----
-
-## 9) Teammate Onboarding (Run Exactly Like You)
-
-Your teammate should:
-
-1. Clone repo and checkout your branch
-2. Install prerequisites from section 1
-3. Run local:
-   - `npm install`
-   - `npm run dev`
-   - open `http://localhost:7071/api/scenario/localTest`
-4. For Azure deployment with their own credentials:
-   - `az login`
-   - set their subscription
-   - build/push image to their ACR
-   - update/create their Container App
-   - set `OPENAPI_SERVER_URL` and `BOT_DOMAIN` in `env/.env.dev`
-   - run `Provision` + `Publish to Organization`
+3. App is allowed by Teams app permission/setup policy
 
 ---
 
 ## 10) Troubleshooting
 
-### `az` not found
+`az` not found:
 
-Install Azure CLI and restart terminal.
+- Install Azure CLI and restart terminal.
 
-### `Port 7071 is unavailable`
+Port 7071 in use:
 
-Kill process on port 7071 or run host on another port.
+- Kill process on that port or run host on another port.
 
-### Provision fails on tenant policy
+Modal not opening in Copilot:
 
-Publish may succeed but Copilot runtime needs tenant policy/license enablement.
-
-### Modal does not open in Copilot
-
-Check:
-
-1. `BOT_DOMAIN` is correct
-2. Re-run Provision/Publish so manifest/app package gets updated
-3. Tenant allows declarative agents for your account
+1. Verify `BOT_DOMAIN`
+2. Re-run Provision + Publish
+3. Confirm tenant policy/licensing is enabled
 
