@@ -64,17 +64,17 @@ taskkill /PID <PID> /F
 
 ## 3) Exact Shared Setup Values (Current Working Setup)
 
-These are the values currently used in this POC:
+below are the variables needed for the setup of this POC:
 
-- Subscription: `1367aba5-16bd-4981-a06b-6c748108f95b`
-- Resource Group: `rg-swire`
-- Resource Suffix: `garima01`
-- ACR: `pptagentregistryinternal`
-- Container App Environment: `pptagent-aca-env`
-- Container App Name: `da-adaptive-card-dialog-api`
-- Container App FQDN: `da-adaptive-card-dialog-api.salmonbush-d5bb9b4c.eastus.azurecontainerapps.io`
-- OPENAPI URL: `https://da-adaptive-card-dialog-api.salmonbush-d5bb9b4c.eastus.azurecontainerapps.io`
-- BOT Domain: `da-adaptive-card-dialog-api.salmonbush-d5bb9b4c.eastus.azurecontainerapps.io`
+- Subscription: `<Your value>`
+- Resource Group: `<Your value>`
+- Resource Suffix: `<Your value>`
+- ACR: `<Your value>`
+- Container App Environment: `<Your value>`
+- Container App Name: `<Your value>`
+- Container App FQDN: `<Your value>`
+- OPENAPI URL: `<Your value>`
+- BOT Domain: `<Your value>`
 
 ---
 
